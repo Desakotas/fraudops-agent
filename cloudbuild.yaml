@@ -1,0 +1,68 @@
+substitutions:
+  _REGION: us-east1
+  _API_SERVICE: fraudops-api
+  _WEB_SERVICE: fraudops-web
+  _MCP_SERVER_URL: ""
+  _MONGODB_DATABASE: fraudops
+  _API_URL: http://localhost:8000
+  _WEB_URL: http://localhost:3000
+  _GOOGLE_API_KEY_SECRET: fraudops-google-api-key
+  _MCP_AUTH_TOKEN_SECRET: fraudops-mcp-auth-token
+  _API_SHARED_SECRET: fraudops-api-shared-secret
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - backend/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/api:$COMMIT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/api:$COMMIT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_API_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/api:$COMMIT_SHA
+      - --region=${_REGION}
+      - --allow-unauthenticated
+      - --min-instances=1
+      - --max-instances=1
+      - --concurrency=20
+      - --timeout=60
+      - --set-env-vars=DATA_MODE=mcp,HOSTED_MODE=true,MONGODB_DATABASE=${_MONGODB_DATABASE},MDB_MCP_SERVER_URL=${_MCP_SERVER_URL},FRONTEND_ORIGIN=${_WEB_URL}
+      - --set-secrets=GOOGLE_API_KEY=${_GOOGLE_API_KEY_SECRET}:latest,MCP_AUTH_TOKEN=${_MCP_AUTH_TOKEN_SECRET}:latest,API_SHARED_SECRET=${_API_SHARED_SECRET}:latest
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - frontend/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/web:$COMMIT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/web:$COMMIT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_WEB_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/web:$COMMIT_SHA
+      - --region=${_REGION}
+      - --allow-unauthenticated
+      - --max-instances=2
+      - --set-env-vars=BACKEND_API_URL=${_API_URL}
+      - --set-secrets=API_SHARED_SECRET=${_API_SHARED_SECRET}:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/api:$COMMIT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/fraudops/web:$COMMIT_SHA

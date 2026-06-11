@@ -1,0 +1,24 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATA_MODE: synthetic
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      FRONTEND_ORIGIN: http://localhost:3000
+      API_SHARED_SECRET: ${API_SHARED_SECRET:-local-demo-secret}
+    ports:
+      - "8000:8080"
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      BACKEND_API_URL: http://api:8080
+      API_SHARED_SECRET: ${API_SHARED_SECRET:-local-demo-secret}
+    depends_on:
+      - api
+    ports:
+      - "3000:8080"
