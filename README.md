@@ -44,22 +44,38 @@ make web
 ```
 
 Open `http://localhost:3000`, select `A-1027`, run the agent, review the memo,
-and save it. Without `GOOGLE_API_KEY`, local mode uses an explicitly labeled
-deterministic memo fallback. With the key set, Gemini is the primary memo model.
+and save it. Without Vertex credentials, local mode uses an explicitly labeled
+deterministic memo fallback.
 
-## Connect Gemini
+## Connect Gemini through Vertex AI
 
-Create an authorization key in Google AI Studio, then put it in the root
-`.env` file. Do not commit this file.
+Vertex AI is the recommended and default backend because the hackathon requires
+Google Cloud AI tooling and Google Cloud trial credit does not cover Gemini API
+costs billed through Google AI Studio.
 
 ```dotenv
 DATA_MODE=synthetic
+GENAI_BACKEND=vertex
 GEMINI_MODEL=gemini-3.5-flash
-GOOGLE_API_KEY=your-key
+GOOGLE_CLOUD_PROJECT=your-project-id
+GOOGLE_CLOUD_LOCATION=global
+GOOGLE_GENAI_USE_VERTEXAI=true
+```
+
+Enable the API and create local Application Default Credentials:
+
+```bash
+gcloud services enable aiplatform.googleapis.com
+gcloud auth application-default login
 ```
 
 Restart the API, review `A-1027`, and confirm the UI model label changes from
-`deterministic-demo-fallback` to `gemini:gemini-3.5-flash`.
+`deterministic-demo-fallback` to
+`adk:vertex:gemini:gemini-3.5-flash`.
+
+The optional `GENAI_BACKEND=developer` and `GOOGLE_API_KEY` configuration is
+retained for local experimentation only and is not recommended for the final
+submission.
 
 ## MongoDB MCP mode
 
@@ -102,7 +118,7 @@ After configuring both integrations, run:
 make check-integrations
 ```
 
-Expected output contains both `[Gemini] OK` and `[MongoDB MCP] OK`.
+Expected output contains both `[Gemini/vertex] OK` and `[MongoDB MCP] OK`.
 
 To inspect the agent directly with ADK:
 
@@ -131,8 +147,10 @@ substitutions before submission:
 - `_MCP_SERVER_URL`: authenticated remote MongoDB MCP endpoint
 - `_REGION`: target Cloud Run region
 
-Store `GOOGLE_API_KEY` and `MCP_AUTH_TOKEN` in Secret Manager and attach them to
-the API service rather than placing credentials in build configuration.
+Assign the API Cloud Run service a dedicated service account with
+`roles/aiplatform.user`. Store `MCP_AUTH_TOKEN` and `API_SHARED_SECRET` in Secret
+Manager rather than placing credentials in build configuration. Vertex calls
+use the Cloud Run service identity and do not require an API key.
 
 The hosted web service is public for judges. Browser requests go through a
 Next.js server proxy with an allowlist and rate limit. The API requires

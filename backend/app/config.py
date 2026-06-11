@@ -16,6 +16,9 @@ class Settings:
     data_mode: str
     seed_path: Path
     gemini_model: str
+    genai_backend: str
+    google_cloud_project: str | None
+    google_cloud_location: str
     google_api_key: str | None
     mongodb_database: str
     mcp_connection_string: str | None
@@ -38,6 +41,11 @@ class Settings:
             data_mode=os.getenv("DATA_MODE", "synthetic").lower(),
             seed_path=seed_path,
             gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
+            genai_backend=os.getenv("GENAI_BACKEND", "vertex").lower(),
+            google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
+            google_cloud_location=os.getenv(
+                "GOOGLE_CLOUD_LOCATION", "global"
+            ),
             google_api_key=os.getenv("GOOGLE_API_KEY") or None,
             mongodb_database=os.getenv("MONGODB_DATABASE", "fraudops"),
             mcp_connection_string=os.getenv("MDB_MCP_CONNECTION_STRING") or None,

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import Counter
 from typing import Any
 
+from app.adk_memo import generate_structured_memo_with_adk
 from app.models import AgentOutput, GraphFeatures, PatternEvidence
 from app.safety import REQUIRED_DISCLAIMER, validate_agent_output
 
@@ -21,9 +23,19 @@ Synthetic data only. No final fraud determination. Human review required.
 
 
 class MemoGenerator:
-    def __init__(self, api_key: str | None, model: str):
+    def __init__(
+        self,
+        backend: str,
+        api_key: str | None,
+        model: str,
+        project: str | None,
+        location: str,
+    ):
+        self.backend = backend
         self.api_key = api_key
         self.model = model
+        self.project = project
+        self.location = location
 
     async def generate(
         self,
@@ -34,7 +46,12 @@ class MemoGenerator:
         graph_features: GraphFeatures,
         previous_cases: list[dict[str, Any]],
     ) -> tuple[AgentOutput, str]:
-        if self.api_key:
+        configured = (
+            self.backend == "vertex" and bool(self.project)
+        ) or (
+            self.backend == "developer" and bool(self.api_key)
+        )
+        if configured:
             try:
                 output = await self._generate_with_gemini(
                     alert,
@@ -44,7 +61,10 @@ class MemoGenerator:
                     graph_features,
                     previous_cases,
                 )
-                return validate_agent_output(output), f"gemini:{self.model}"
+                return (
+                    validate_agent_output(output),
+                    f"adk:{self.backend}:gemini:{self.model}",
+                )
             except Exception:
                 # The deterministic draft keeps the demo usable if the API is
                 # unavailable; production telemetry should alert on this path.
@@ -67,10 +87,13 @@ class MemoGenerator:
         graph_features: GraphFeatures,
         previous_cases: list[dict[str, Any]],
     ) -> AgentOutput:
-        from google import genai
-        from google.genai import types
-
-        client = genai.Client(api_key=self.api_key)
+        if self.backend == "vertex":
+            os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "true"
+            os.environ["GOOGLE_CLOUD_PROJECT"] = self.project or ""
+            os.environ["GOOGLE_CLOUD_LOCATION"] = self.location
+        else:
+            os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "false"
+            os.environ["GOOGLE_API_KEY"] = self.api_key or ""
         evidence = {
             "alert": alert,
             "customer": customer,
@@ -79,15 +102,11 @@ class MemoGenerator:
             "graph_features": graph_features.model_dump(),
             "previous_cases": previous_cases,
         }
-        response = await client.aio.models.generate_content(
+        return await generate_structured_memo_with_adk(
             model=self.model,
-            contents=f"{SYSTEM_POLICY}\n\nEvidence:\n{json.dumps(evidence)}",
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_json_schema=AgentOutput.model_json_schema(),
-            ),
+            instruction=SYSTEM_POLICY,
+            evidence_json=json.dumps(evidence),
         )
-        return AgentOutput.model_validate_json(response.text)
 
     def _generate_deterministic(
         self,

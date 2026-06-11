@@ -25,6 +25,11 @@ def workflow(gateway: SyntheticDataGateway) -> FraudOpsWorkflow:
     return FraudOpsWorkflow(
         gateway=gateway,
         graph_engine=GraphFeatureEngine(),
-        memo_generator=MemoGenerator(api_key=None, model="gemini-test"),
+        memo_generator=MemoGenerator(
+            backend="developer",
+            api_key=None,
+            model="gemini-test",
+            project=None,
+            location="global",
+        ),
     )
-

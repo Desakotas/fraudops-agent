@@ -13,7 +13,7 @@ Public Cloud Run: fraudops-web
     v
 Cloud Run: fraudops-api
     |
-    +--> Gemini API (GOOGLE_API_KEY in Secret Manager)
+    +--> Vertex AI Gemini (Cloud Run service identity)
     |
     +--> authenticated MongoDB MCP service
              |
@@ -25,7 +25,8 @@ Cloud Run: fraudops-api
 ## Required Controls
 
 1. Never place `GOOGLE_API_KEY`, `MDB_MCP_CONNECTION_STRING`,
-   `MCP_AUTH_TOKEN`, or `API_SHARED_SECRET` in GitHub.
+   `MCP_AUTH_TOKEN`, service-account key files, or `API_SHARED_SECRET` in
+   GitHub.
 2. Set the same random `API_SHARED_SECRET` on the web and API Cloud Run
    services. The Next.js server adds it to proxied API calls.
 3. Configure `BACKEND_API_URL` only on the web service. It is a server-side
@@ -40,6 +41,8 @@ Cloud Run: fraudops-api
 8. Restrict CORS to the deployed web URL.
 9. Disable the demo reset endpoint in MCP/hosted mode.
 10. Rotate all secrets after judging.
+11. Assign a dedicated Cloud Run service account with
+    `roles/aiplatform.user`; do not upload a service-account JSON key.
 
 ## Judge Access
 

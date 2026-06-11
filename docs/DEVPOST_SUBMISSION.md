@@ -40,8 +40,8 @@ The system never makes a final fraud determination or recommends a SAR.
 
 ## How We Built It
 
-- Gemini 3.5 Flash for structured memo generation
-- Google Agent Development Kit for the agent definition and MCP toolset
+- Gemini 3.5 Flash through Vertex AI for structured memo generation
+- Google Agent Development Kit Runner for the live memo workflow and MCP toolset
 - FastAPI for the approval-gated workflow API
 - Next.js for the analyst workspace
 - MongoDB Atlas and the official MongoDB MCP Server

@@ -138,8 +138,8 @@ class FraudOpsWorkflow:
         )
         calls.append(
             ToolCall(
-                tool="generate_structured_memo",
-                detail=f"Generated approval-gated memo with {provider}",
+                tool="google_adk_generate_structured_memo",
+                detail=f"Google ADK generated approval-gated memo with {provider}",
             )
         )
         tasks = [
@@ -247,4 +247,3 @@ class FraudOpsWorkflow:
             status="REVIEWED",
             write_tool_calls=calls,
         )
-

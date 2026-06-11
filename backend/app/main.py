@@ -59,6 +59,7 @@ async def health() -> dict[str, str]:
         "status": "ok",
         "data_mode": settings.data_mode,
         "gemini_model": settings.gemini_model,
+        "genai_backend": settings.genai_backend,
     }
 
 

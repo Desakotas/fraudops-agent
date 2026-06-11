@@ -23,8 +23,8 @@ Include:
 ## Deployment Boundary
 
 - No real customer or transaction data is permitted.
-- Gemini and MongoDB credentials must be stored in environment variables or
-  Google Secret Manager.
+- Vertex AI must use the Cloud Run service identity. MongoDB credentials must
+  be stored in environment variables or Google Secret Manager.
 - The browser must communicate with the FastAPI service through the Next.js
   server proxy. The shared proxy token must never use a `NEXT_PUBLIC_` variable.
 - MongoDB credentials must belong to a dedicated user scoped to the `fraudops`
@@ -32,4 +32,3 @@ Include:
 - MongoDB MCP exposes only `find` and `update-one` to the application.
 - The hosted demo should use billing alerts, Cloud Run instance limits, and
   isolated synthetic collections.
-

@@ -6,9 +6,12 @@ substitutions:
   _MONGODB_DATABASE: fraudops
   _API_URL: http://localhost:8000
   _WEB_URL: http://localhost:3000
-  _GOOGLE_API_KEY_SECRET: fraudops-google-api-key
   _MCP_AUTH_TOKEN_SECRET: fraudops-mcp-auth-token
   _API_SHARED_SECRET: fraudops-api-shared-secret
+  _API_SERVICE_ACCOUNT: fraudops-api@${PROJECT_ID}.iam.gserviceaccount.com
+
+options:
+  dynamicSubstitutions: true
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -36,8 +39,9 @@ steps:
       - --max-instances=1
       - --concurrency=20
       - --timeout=60
-      - --set-env-vars=DATA_MODE=mcp,HOSTED_MODE=true,MONGODB_DATABASE=${_MONGODB_DATABASE},MDB_MCP_SERVER_URL=${_MCP_SERVER_URL},FRONTEND_ORIGIN=${_WEB_URL}
-      - --set-secrets=GOOGLE_API_KEY=${_GOOGLE_API_KEY_SECRET}:latest,MCP_AUTH_TOKEN=${_MCP_AUTH_TOKEN_SECRET}:latest,API_SHARED_SECRET=${_API_SHARED_SECRET}:latest
+      - --service-account=${_API_SERVICE_ACCOUNT}
+      - --set-env-vars=DATA_MODE=mcp,HOSTED_MODE=true,GENAI_BACKEND=vertex,GEMINI_MODEL=gemini-3.5-flash,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=global,GOOGLE_GENAI_USE_VERTEXAI=true,MONGODB_DATABASE=${_MONGODB_DATABASE},MDB_MCP_SERVER_URL=${_MCP_SERVER_URL},FRONTEND_ORIGIN=${_WEB_URL}
+      - --set-secrets=MCP_AUTH_TOKEN=${_MCP_AUTH_TOKEN_SECRET}:latest,API_SHARED_SECRET=${_API_SHARED_SECRET}:latest
   - name: gcr.io/cloud-builders/docker
     args:
       - build

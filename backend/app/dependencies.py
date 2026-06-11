@@ -35,8 +35,10 @@ def get_workflow() -> FraudOpsWorkflow:
         gateway=get_gateway(),
         graph_engine=GraphFeatureEngine(),
         memo_generator=MemoGenerator(
+            backend=settings.genai_backend,
             api_key=settings.google_api_key,
             model=settings.gemini_model,
+            project=settings.google_cloud_project,
+            location=settings.google_cloud_location,
         ),
     )
-

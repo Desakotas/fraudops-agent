@@ -8,26 +8,39 @@ from app.mcp_gateway import MongoMcpGateway
 
 
 async def check_gemini(settings: Settings) -> bool:
-    if not settings.google_api_key:
-        print("[Gemini] SKIP: GOOGLE_API_KEY is not configured")
+    if settings.genai_backend == "vertex" and not settings.google_cloud_project:
+        print("[Gemini/Vertex] SKIP: GOOGLE_CLOUD_PROJECT is not configured")
+        return False
+    if settings.genai_backend == "developer" and not settings.google_api_key:
+        print("[Gemini/Developer API] SKIP: GOOGLE_API_KEY is not configured")
         return False
 
     from google import genai
 
     try:
-        client = genai.Client(api_key=settings.google_api_key)
+        if settings.genai_backend == "vertex":
+            client = genai.Client(
+                vertexai=True,
+                project=settings.google_cloud_project,
+                location=settings.google_cloud_location,
+            )
+        else:
+            client = genai.Client(api_key=settings.google_api_key)
         response = await client.aio.models.generate_content(
             model=settings.gemini_model,
             contents="Reply with exactly: FRAUDOPS_OK",
         )
         ok = "FRAUDOPS_OK" in (response.text or "")
         print(
-            f"[Gemini] {'OK' if ok else 'FAIL'}: "
-            f"model={settings.gemini_model}"
+            f"[Gemini/{settings.genai_backend}] "
+            f"{'OK' if ok else 'FAIL'}: model={settings.gemini_model}"
         )
         return ok
     except Exception as exc:
-        print(f"[Gemini] FAIL: {type(exc).__name__}: {exc}")
+        print(
+            f"[Gemini/{settings.genai_backend}] FAIL: "
+            f"{type(exc).__name__}: {exc}"
+        )
         return False
 
 
@@ -76,4 +89,3 @@ async def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(asyncio.run(main()))
-

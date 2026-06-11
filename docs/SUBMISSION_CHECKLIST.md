@@ -14,7 +14,9 @@ Deadline: June 11, 2026 at 5:00 PM EDT.
 
 ## Hosted Demo
 
-- [ ] Gemini result label shows `gemini:gemini-3.5-flash`
+- [ ] Gemini result label shows `adk:vertex:gemini:gemini-3.5-flash`
+- [ ] Cloud Run API uses a dedicated service account with
+  `roles/aiplatform.user`
 - [ ] Alert queue loads from MongoDB MCP
 - [ ] A-1027 graph features include `pass_through` and `fan_out`
 - [ ] Tool activity is visible
@@ -41,4 +43,3 @@ Deadline: June 11, 2026 at 5:00 PM EDT.
 - [ ] Approve the memo
 - [ ] Show `OPEN -> REVIEWED`
 - [ ] End with the FraudOps Agent tagline
-
