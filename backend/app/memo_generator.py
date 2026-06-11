@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from collections import Counter
 from typing import Any
@@ -8,6 +9,8 @@ from typing import Any
 from app.adk_memo import generate_structured_memo_with_adk
 from app.models import AgentOutput, GraphFeatures, PatternEvidence
 from app.safety import REQUIRED_DISCLAIMER, validate_agent_output
+
+logger = logging.getLogger(__name__)
 
 
 SYSTEM_POLICY = """
@@ -68,7 +71,9 @@ class MemoGenerator:
             except Exception:
                 # The deterministic draft keeps the demo usable if the API is
                 # unavailable; production telemetry should alert on this path.
-                pass
+                logger.exception(
+                    "Gemini memo generation failed; using deterministic fallback"
+                )
         return (
             validate_agent_output(
                 self._generate_deterministic(

@@ -24,7 +24,7 @@ async def generate_structured_memo_with_adk(
         model=model,
         instruction=instruction,
         output_schema=AgentOutput,
-        mode="single_turn",
+        mode="chat",
     )
     session_service = InMemorySessionService()
     session_id = uuid.uuid4().hex
@@ -66,4 +66,3 @@ async def generate_structured_memo_with_adk(
     if not final_text:
         raise RuntimeError("Google ADK returned no final memo")
     return AgentOutput.model_validate_json(final_text)
-

@@ -32,11 +32,15 @@ class Settings:
     def from_env(cls) -> "Settings":
         backend_root = Path(__file__).resolve().parents[1]
         configured_seed = os.getenv("SEED_PATH")
-        seed_path = (
-            Path(configured_seed).expanduser()
-            if configured_seed
-            else backend_root / "data" / "seed.json"
-        )
+        if configured_seed:
+            configured_path = Path(configured_seed).expanduser()
+            seed_path = (
+                configured_path
+                if configured_path.is_absolute()
+                else PROJECT_ROOT / configured_path
+            )
+        else:
+            seed_path = backend_root / "data" / "seed.json"
         return cls(
             data_mode=os.getenv("DATA_MODE", "synthetic").lower(),
             seed_path=seed_path,
