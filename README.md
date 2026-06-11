@@ -110,7 +110,8 @@ export MCP_AUTH_TOKEN='...'
 ```
 
 The adapter translates the FraudOps domain tools to the official `find` and
-`update-one` MCP tools.
+`update-many` MCP tools. Filters use unique case and alert IDs so each approved
+write targets one logical record.
 
 After configuring both integrations, run:
 

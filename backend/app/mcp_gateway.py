@@ -5,7 +5,22 @@ import os
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
+from anyio import BrokenResourceError
+
 from app.repository import DataGateway
+
+
+def _extract_json_payload(text: str) -> Any | None:
+    decoder = json.JSONDecoder()
+    for index, character in enumerate(text):
+        if character not in "[{":
+            continue
+        try:
+            payload, _ = decoder.raw_decode(text[index:])
+            return payload
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 class MongoMcpGateway(DataGateway):
@@ -63,14 +78,26 @@ class MongoMcpGateway(DataGateway):
             args=["-y", "mongodb-mcp-server@latest"],
             env=env,
         )
-        async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                yield session
+        try:
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    yield session
+        except* BrokenResourceError:
+            # mongodb-mcp-server 1.12 can close stdout after a completed
+            # response while the Python MCP SDK is still draining the stream.
+            pass
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> Any:
         async with self._session() as session:
             result = await session.call_tool(tool, arguments=arguments)
+        if getattr(result, "isError", False):
+            messages = [
+                block.text
+                for block in getattr(result, "content", [])
+                if getattr(block, "text", None)
+            ]
+            raise RuntimeError("; ".join(messages) or f"MCP tool {tool} failed")
         structured = getattr(result, "structuredContent", None)
         if structured:
             return structured
@@ -78,10 +105,9 @@ class MongoMcpGateway(DataGateway):
             text = getattr(block, "text", None)
             if not text:
                 continue
-            try:
-                return json.loads(text)
-            except json.JSONDecodeError:
-                continue
+            payload = _extract_json_payload(text)
+            if payload is not None:
+                return payload
         return {}
 
     async def _find(
@@ -98,9 +124,10 @@ class MongoMcpGateway(DataGateway):
         )
         if isinstance(payload, list):
             return payload
-        for key in ("documents", "results", "data"):
-            if isinstance(payload.get(key), list):
-                return payload[key]
+        if isinstance(payload, dict):
+            for key in ("documents", "results", "data"):
+                if isinstance(payload.get(key), list):
+                    return payload[key]
         return []
 
     async def list_alerts(self) -> list[dict[str, Any]]:
@@ -167,7 +194,7 @@ class MongoMcpGateway(DataGateway):
         self, case_id: str, memo: dict[str, Any]
     ) -> None:
         await self._call(
-            "update-one",
+            "update-many",
             {
                 "database": self.database,
                 "collection": "cases",
@@ -180,7 +207,7 @@ class MongoMcpGateway(DataGateway):
         self, case_id: str, tasks: list[dict[str, Any]]
     ) -> None:
         await self._call(
-            "update-one",
+            "update-many",
             {
                 "database": self.database,
                 "collection": "cases",
@@ -191,7 +218,7 @@ class MongoMcpGateway(DataGateway):
 
     async def update_case_status(self, case_id: str, status: str) -> None:
         await self._call(
-            "update-one",
+            "update-many",
             {
                 "database": self.database,
                 "collection": "cases",
@@ -200,7 +227,7 @@ class MongoMcpGateway(DataGateway):
             },
         )
         await self._call(
-            "update-one",
+            "update-many",
             {
                 "database": self.database,
                 "collection": "alerts",

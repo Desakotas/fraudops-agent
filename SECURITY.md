@@ -29,6 +29,6 @@ Include:
   server proxy. The shared proxy token must never use a `NEXT_PUBLIC_` variable.
 - MongoDB credentials must belong to a dedicated user scoped to the `fraudops`
   database.
-- MongoDB MCP exposes only `find` and `update-one` to the application.
+- MongoDB MCP exposes only `find` and `update-many` to the application.
 - The hosted demo should use billing alerts, Cloud Run instance limits, and
   isolated synthetic collections.

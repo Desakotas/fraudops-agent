@@ -38,7 +38,7 @@ def _mcp_toolset() -> McpToolset:
         )
     return McpToolset(
         connection_params=connection,
-        tool_filter=["find", "update-one"],
+        tool_filter=["find", "update-many"],
     )
 
 
@@ -51,7 +51,7 @@ Review synthetic financial alerts using MongoDB MCP evidence. Retrieve the
 alert, customer, account, transactions, related accounts, and prior cases
 before drafting a memo. Never calculate graph metrics yourself; use metrics
 provided by the FraudOps API. Never make a final fraud determination or
-recommend a SAR. All insert-many and update-one actions require explicit human
+recommend a SAR. All update-many actions require explicit human
 approval in the FraudOps application before they may be called.
 """.strip(),
     tools=[_mcp_toolset()],

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+import certifi
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
@@ -19,7 +20,7 @@ def main() -> None:
     database_name = os.getenv("MONGODB_DATABASE", "fraudops")
     with SEED_PATH.open(encoding="utf-8") as handle:
         seed = json.load(handle)
-    client = MongoClient(uri)
+    client = MongoClient(uri, tlsCAFile=certifi.where())
     database = client[database_name]
     for collection_name in ("alerts", "customers", "accounts", "transactions", "cases"):
         collection = database[collection_name]
